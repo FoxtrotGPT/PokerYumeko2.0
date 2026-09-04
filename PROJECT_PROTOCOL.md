@@ -52,7 +52,9 @@ Los agentes no deben asumir que comparten automáticamente:
 - cambios locales;
 - historial del IDE;
 - contexto de conversación;
-- archivos no subidos.
+- archivos no subidos;
+- ramas locales;
+- commits no publicados.
 
 Todo artefacto que otro agente necesite consumir debe estar disponible en GitHub mediante commit y push.
 
@@ -134,17 +136,11 @@ Los cambios funcionales llegan a `main` únicamente mediante Pull Request.
 
 ---
 
-# 3.2 Rama de Antigravity
+## 3.2 Rama principal de Antigravity
 
-Formato:
+La rama permanente de trabajo de Antigravity es:
 
-`agent/antigravity/<TASK-ID>`
-
-Ejemplos:
-
-`agent/antigravity/TASK-001`
-
-`agent/antigravity/TASK-005`
+`Solo-antigravity`
 
 Se utiliza para:
 
@@ -152,29 +148,29 @@ Se utiliza para:
 - planificación;
 - auditorías;
 - documentación;
- - ADRs;
+- ADRs;
 - backlog;
 - informes técnicos;
 - hallazgos;
-- cambios documentales.
+- cambios documentales;
+- coordinación de Security;
+- coordinación de QA.
 
-Antigravity puede inspeccionar ramas de Qwen.
+Antigravity debe trabajar normalmente sobre:
 
-Por defecto no debe modificar código funcional dentro de la rama de Qwen.
+`Solo-antigravity`
+
+Antigravity puede inspeccionar cualquier rama remota de Qwen sin cambiarse a ella.
+
+Antigravity no debe modificar directamente la rama `Solo-qwen`.
 
 ---
 
-# 3.3 Rama de Qwen
+## 3.3 Rama principal de Qwen
 
-Formato:
+La rama permanente de integración de Qwen es:
 
-`agent/qwen/<TASK-ID>`
-
-Ejemplos:
-
-`agent/qwen/TASK-002`
-
-`agent/qwen/TASK-010`
+`Solo-qwen`
 
 Se utiliza para:
 
@@ -187,23 +183,72 @@ Se utiliza para:
 - tests;
 - correcciones.
 
-Qwen no debe implementar sobre ramas de Antigravity.
+Qwen no debe modificar directamente:
+
+`Solo-antigravity`
+
+ni:
+
+`main`
 
 ---
 
-# 3.4 Regla de separación
+## 3.4 Ramas temporales de Qwen Coder Web
 
-Para una misma tarea pueden existir:
+Qwen Coder Web puede crear ramas temporales de sesión con nombres similares a:
 
-`agent/antigravity/TASK-XXX`
+`qwen-code-<session-id>`
 
-y:
+Ejemplo:
 
-`agent/qwen/TASK-XXX`
+`qwen-code-de142032-b564-45f8-a03d-3e29dfb6a071`
 
-Cada agente trabaja en su rama asignada.
+Estas ramas son válidas como ramas temporales de ejecución.
 
-Nunca deben editar simultáneamente la misma rama.
+Su propósito es aislar el trabajo de una sesión de Qwen.
+
+El flujo correcto es:
+
+`Solo-qwen`
+↓
+`qwen-code-<session-id>`
+↓
+implementación
+↓
+Pull Request
+↓
+`Solo-qwen`
+
+Qwen Coder Web puede implementar sobre una rama `qwen-code-*`.
+
+No debe hacer merge directo desde `qwen-code-*` hacia `main`.
+
+---
+
+# 3.5 Regla de separación
+
+La estructura de ramas del proyecto es:
+
+`main`
+
+`Solo-qwen`
+
+`Solo-antigravity`
+
+y opcionalmente:
+
+`qwen-code-*`
+
+Reglas:
+
+- Qwen implementa.
+- Antigravity planifica y audita.
+- `main` recibe únicamente cambios aprobados.
+- `Solo-qwen` integra trabajo de implementación.
+- `Solo-antigravity` integra trabajo de planificación y auditoría.
+- `qwen-code-*` representa sesiones temporales de Qwen Web.
+
+Ningún agente debe modificar directamente la rama de trabajo principal del otro.
 
 ---
 
@@ -220,7 +265,7 @@ No comparten automáticamente cambios locales.
 
 Por tanto:
 
-**todo artefacto que deba ser leído por el otro agente debe existir en GitHub.**
+todo artefacto que deba ser leído por el otro agente debe existir en GitHub.
 
 Esto incluye:
 
@@ -230,9 +275,11 @@ Esto incluye:
 - ADR;
 - documentación;
 - findings;
- - reportes;
+- reportes;
 - cambios de arquitectura;
-- instrucciones de corrección.
+- instrucciones de corrección;
+- código;
+- tests.
 
 La secuencia obligatoria para compartir información es:
 
@@ -252,7 +299,7 @@ lectura
 
 ---
 
-# 5. Regla de sincronización antes de trabajar
+# 5. Regla de sincronización general
 
 Antes de iniciar cualquier tarea o revisión, el agente debe actualizar su referencia del repositorio.
 
@@ -278,21 +325,33 @@ Antes de implementar una tarea, Qwen debe verificar que dispone de:
 - PLAN actual;
 - documentación actual;
 - ADRs relevantes;
-- memoria relevante.
+- memoria relevante;
+- AUDIT previo si existe;
+- criterios de aceptación actualizados.
 
-Si el PLAN o AUDIT fue actualizado después de crear su rama, Qwen debe sincronizar esos cambios antes de continuar.
+Si `origin/main` contiene documentación más reciente necesaria para la tarea, Qwen debe sincronizar antes de implementar.
 
-Por ejemplo:
+Si Qwen trabaja directamente en:
+
+`Solo-qwen`
+
+puede utilizar:
 
 `git fetch origin`
 
-y después integrar los cambios necesarios desde:
+y después:
 
-`origin/main`
+`git merge origin/main`
 
-o desde la rama remota que contenga el artefacto.
+si el protocolo y el estado del repositorio lo permiten.
 
-Qwen no debe implementar basándose en una versión antigua de un PLAN.
+Si Qwen Coder Web trabaja en una rama:
+
+`qwen-code-*`
+
+debe verificar que esa rama fue creada desde una base actualizada.
+
+Qwen no debe implementar basándose en una versión antigua de TASK, PLAN o AUDIT.
 
 ---
 
@@ -301,20 +360,22 @@ Qwen no debe implementar basándose en una versión antigua de un PLAN.
 Antes de auditar código de Qwen, Antigravity debe:
 
 1. ejecutar `git fetch origin`;
-2. identificar el último commit de:
-   `origin/agent/qwen/<TASK-ID>`;
-3. revisar esa referencia exacta;
-4. comparar contra la base correcta.
+2. identificar la rama remota real que contiene la implementación;
+3. identificar el último commit;
+4. revisar esa referencia exacta;
+5. comparar contra la base correcta.
 
-Por ejemplo:
+La implementación puede estar en:
 
-`origin/main`
+`origin/Solo-qwen`
 
-contra:
+o:
 
-`origin/agent/qwen/TASK-XXX`
+`origin/qwen-code-<session-id>`
 
-Antigravity no debe auditar una copia local desactualizada de la rama de Qwen.
+Antigravity no debe asumir que el código más reciente está siempre en `Solo-qwen`.
+
+Antes de auditar debe confirmar qué rama contiene realmente la implementación más reciente.
 
 ---
 
@@ -348,7 +409,7 @@ Ubicación:
 
 `.agents/audits/AUDIT-<TASK-ID>.md`
 
-Describe el resultado de la auditoración.
+Describe el resultado de la auditoría.
 
 ---
 
@@ -386,7 +447,7 @@ MERGE
 ↓
 DONE
 
-No saltarse etapas.
+No deben saltarse etapas.
 
 ---
 
@@ -415,11 +476,11 @@ Responsable:
 
 Antigravity.
 
-Antes de analizar, debe verificar que está en una rama:
+Debe trabajar sobre:
 
-`agent/antigravity/<TASK-ID>`
+`Solo-antigravity`
 
-Debe leer:
+Antes de analizar debe leer:
 
 - AGENTS.md;
 - PROJECT_PROTOCOL.md;
@@ -487,16 +548,22 @@ push
 ↓
 GitHub
 
-Después Qwen debe sincronizarlo.
+El PLAN puede quedar en:
 
-Para simplificar el sistema, los documentos de coordinación pueden integrarse a `main` antes de la implementación funcional.
+`Solo-antigravity`
+
+y después integrarse mediante PR a:
+
+`main`
+
+Para simplificar el intercambio, los documentos de coordinación pueden integrarse a `main` antes de la implementación funcional.
 
 Esto incluye:
 
 - TASK;
 - PLAN;
 - AUDIT;
- - ADR;
+- ADR;
 - documentación.
 
 Esto no autoriza a integrar código funcional no aprobado.
@@ -505,30 +572,37 @@ Esto no autoriza a integrar código funcional no aprobado.
 
 # 14. Inicio de implementación
 
-Qwen debe crear o utilizar:
+Responsable:
 
-`agent/qwen/<TASK-ID>`
+Qwen.
 
-La rama debe partir de una versión actualizada de `main`.
+La implementación puede realizarse de dos formas válidas.
 
-Antes de implementar:
+## Opción A — Qwen directo sobre Solo-qwen
 
-1. sincronizar;
-2. leer TASK;
-3. leer PLAN;
-4. leer documentación;
-5. verificar branch;
-6. verificar alcance.
+Qwen trabaja en:
+
+`Solo-qwen`
+
+## Opción B — Qwen Coder Web
+
+Qwen Web crea una rama temporal:
+
+`qwen-code-*`
+
+y trabaja ahí.
+
+Cuando termine, debe crear un Pull Request hacia:
+
+`Solo-qwen`
+
+No debe crear un PR directo hacia `main` salvo autorización explícita del usuario.
 
 ---
 
 # 15. Fase 4 — Implementation
 
-Responsable:
-
-Qwen.
-
-Debe implementar únicamente el alcance definido.
+Qwen debe implementar únicamente el alcance definido.
 
 Puede aplicar:
 
@@ -540,7 +614,7 @@ Debe respetar:
 - arquitectura;
 - diseño;
 - ADRs;
- - seguridad;
+- seguridad;
 - criterios de aceptación.
 
 ---
@@ -604,9 +678,21 @@ Cuando Qwen termine:
 2. debe hacer push;
 3. debe dejar la rama remota actualizada.
 
-La rama debe ser:
+Si trabaja en:
 
-`agent/qwen/<TASK-ID>`
+`Solo-qwen`
+
+debe publicar en:
+
+`origin/Solo-qwen`
+
+Si Qwen Web trabaja en:
+
+`qwen-code-*`
+
+debe publicar esa rama y crear PR hacia:
+
+`Solo-qwen`
 
 Antigravity no puede auditar cambios que existan únicamente en el entorno local de Qwen.
 
@@ -620,9 +706,15 @@ Qwen debe reportar:
 
 TASK-ID
 
-## Branch
+## Rama real de implementación
 
-agent/qwen/TASK-ID
+Indicar una de:
+
+`Solo-qwen`
+
+o:
+
+`qwen-code-<session-id>`
 
 ## Implementación
 
@@ -648,6 +740,14 @@ Lista.
 
 Ninguna o descripción.
 
+## Commit
+
+Hash del último commit.
+
+## Push
+
+Confirmar que la rama fue publicada en GitHub.
+
 ## Estado
 
 READY_FOR_AUDIT
@@ -662,23 +762,69 @@ DONE
 
 ---
 
-# 21. Fase 5 — Post-Audit
+# 21. Integración de ramas temporales Qwen
+
+Si la implementación está en:
+
+`qwen-code-*`
+
+debe integrarse primero hacia:
+
+`Solo-qwen`
+
+mediante Pull Request.
+
+Flujo:
+
+`qwen-code-*`
+↓
+PR
+↓
+`Solo-qwen`
+
+Después de ese merge:
+
+Antigravity puede auditar:
+
+`origin/Solo-qwen`
+
+contra:
+
+`origin/main`
+
+Alternativamente, Antigravity puede auditar directamente la rama `qwen-code-*` si el usuario así lo decide.
+
+---
+
+# 22. Fase 5 — Post-Audit
 
 Responsable:
 
 Antigravity.
 
-Antigravity debe sincronizar primero:
+Debe trabajar desde:
+
+`Solo-antigravity`
+
+Antes de auditar:
 
 `git fetch origin`
 
-Luego revisar:
+Luego debe identificar la rama real que contiene la implementación.
+
+Puede ser:
+
+`origin/Solo-qwen`
+
+o:
+
+`origin/qwen-code-*`
+
+Debe comparar contra:
 
 `origin/main`
 
-contra:
-
-`origin/agent/qwen/<TASK-ID>`
+o contra la base definida en la TASK/PLAN.
 
 Debe inspeccionar directamente:
 
@@ -695,7 +841,7 @@ Debe inspeccionar directamente:
 
 ---
 
-# 22. Security Review
+# 23. Security Review
 
 Antigravity debe usar:
 
@@ -735,7 +881,7 @@ LOW
 
 ---
 
-# 23. QA Review
+# 24. QA Review
 
 Antigravity debe usar:
 
@@ -760,7 +906,7 @@ FAIL
 
 ---
 
-# 24. Generación del AUDIT
+# 25. Generación del AUDIT
 
 Antigravity debe generar:
 
@@ -768,8 +914,9 @@ Antigravity debe generar:
 
 El archivo debe incluir:
 
-- commit auditado;
 - branch auditada;
+- commit auditado;
+- base de comparación;
 - scope;
 - arquitectura;
 - seguridad;
@@ -781,21 +928,29 @@ El archivo debe incluir:
 
 ---
 
-# 25. Publicación del AUDIT
+# 26. Publicación del AUDIT
 
-Si Qwen necesita leer el AUDIT, Antigravity debe publicarlo mediante:
+Antigravity debe publicar el AUDIT mediante:
 
 commit
 +
 push
 
-El AUDIT no puede quedar únicamente en el IDE de Antigravity.
+El AUDIT debe quedar en:
 
-Después Qwen debe sincronizarlo antes de corregir.
+`Solo-antigravity`
+
+y, cuando deba ser consumido por Qwen, integrarse mediante PR a:
+
+`main`
+
+o quedar disponible en una rama remota claramente indicada.
+
+El AUDIT no puede quedar únicamente en el IDE de Antigravity.
 
 ---
 
-# 26. CHANGES_REQUIRED
+# 27. CHANGES_REQUIRED
 
 Si Antigravity detecta:
 
@@ -822,7 +977,7 @@ Cada hallazgo debe indicar:
 
 ---
 
-# 27. Flujo de corrección
+# 28. Flujo de corrección
 
 Cuando existe `CHANGES_REQUIRED`:
 
@@ -852,33 +1007,61 @@ nueva auditoría
 
 ---
 
-# 28. Sincronización de Qwen durante correcciones
+# 29. Correcciones en Qwen Web
+
+Si Qwen Web está utilizando una rama temporal:
+
+`qwen-code-*`
+
+puede continuar corrigiendo en esa misma rama mientras la tarea siga activa.
+
+Después debe volver a publicar sus commits.
+
+Si la rama temporal ya fue integrada a:
+
+`Solo-qwen`
+
+las correcciones deben:
+
+- continuar en `Solo-qwen`, o
+- utilizar una nueva rama `qwen-code-*` basada en `Solo-qwen`.
+
+No debe modificar `main`.
+
+---
+
+# 30. Sincronización de Qwen durante correcciones
 
 Antes de corregir:
 
 Qwen debe asegurarse de tener el AUDIT más reciente.
 
-Puede hacerlo mediante:
+Debe ejecutar o utilizar el equivalente de:
 
 `git fetch origin`
 
-y luego integrar la referencia documental correspondiente.
+y sincronizar la documentación correspondiente.
 
 No debe corregir basándose en una auditoría antigua.
 
 ---
 
-# 29. Sincronización de Antigravity durante reauditoría
+# 31. Sincronización de Antigravity durante reauditoría
 
 Antes de reauditar:
 
-Antigravity debe comprobar el último commit de la rama de Qwen.
+Antigravity debe comprobar:
+
+- rama real de implementación;
+- último commit remoto;
+- timestamp o hash del commit;
+- base correcta de comparación.
 
 Debe revisar únicamente la versión más reciente subida a GitHub.
 
 ---
 
-# 30. Repetición del ciclo
+# 32. Repetición del ciclo
 
 El ciclo puede repetirse:
 
@@ -906,7 +1089,7 @@ BLOCKED
 
 ---
 
-# 31. Condiciones para APPROVED
+# 33. Condiciones para APPROVED
 
 APPROVED requiere:
 
@@ -923,7 +1106,7 @@ MEDIUM y LOW pueden registrarse como deuda técnica cuando no bloqueen.
 
 ---
 
-# 32. Pull Request de implementación
+# 34. Pull Request de implementación
 
 Cuando Antigravity declare:
 
@@ -931,17 +1114,28 @@ APPROVED
 
 se puede crear un Pull Request desde:
 
-`agent/qwen/<TASK-ID>`
+`Solo-qwen`
 
 hacia:
 
 `main`
 
-El PR debe incluir:
+Si la implementación todavía está en:
+
+`qwen-code-*`
+
+primero debe integrarse a:
+
+`Solo-qwen`
+
+salvo que el usuario autorice explícitamente un PR directo.
+
+El PR final debe incluir:
 
 - TASK ID;
 - PLAN ID;
 - branch;
+- commit;
 - resumen;
 - archivos;
 - tests;
@@ -953,7 +1147,7 @@ El PR debe incluir:
 
 ---
 
-# 33. Auditoría final del Pull Request
+# 35. Auditoría final del Pull Request
 
 Antes del merge, Antigravity puede realizar una segunda pasada final.
 
@@ -975,7 +1169,7 @@ APPROVED
 
 ---
 
-# 34. Merge
+# 36. Merge
 
 El usuario conserva inicialmente la autoridad del merge.
 
@@ -989,7 +1183,7 @@ DONE
 
 ---
 
-# 35. Estado DONE
+# 37. Estado DONE
 
 `DONE` significa:
 
@@ -1004,7 +1198,7 @@ usar `APPROVED`.
 
 ---
 
-# 36. Conflictos entre ramas
+# 38. Conflictos entre ramas
 
 Si Antigravity y Qwen modifican el mismo archivo en ramas diferentes:
 
@@ -1020,7 +1214,7 @@ El agente que detecte el conflicto debe:
 
 ---
 
-# 37. Fuente de verdad documental
+# 39. Fuente de verdad documental
 
 La prioridad documental es:
 
@@ -1039,7 +1233,7 @@ Una capa inferior no puede contradecir silenciosamente una superior.
 
 ---
 
-# 38. Qué no debe ocurrir
+# 40. Qué no debe ocurrir
 
 No permitido:
 
@@ -1047,7 +1241,9 @@ Qwen → main directamente
 
 Antigravity → implementación directa en main
 
-Qwen y Antigravity editando la misma rama
+Qwen modificando Solo-antigravity
+
+Antigravity modificando Solo-qwen
 
 Qwen aprobando su código
 
@@ -1061,9 +1257,11 @@ Merge sin auditoría cuando corresponda
 
 Uso de conversaciones como única memoria del proyecto
 
+PR directo de qwen-code-* a main sin autorización
+
 ---
 
-# 39. Flujo completo
+# 41. Flujo completo
 
 Usuario
 ↓
@@ -1075,19 +1273,30 @@ PLAN
 ↓
 commit + push
 ↓
-GitHub
+Solo-antigravity
+↓
+PR documental
+↓
+main
 ↓
 Qwen sincroniza
+↓
+Qwen Web puede crear qwen-code-*
 ↓
 IMPLEMENTATION
 ↓
 commit + push
 ↓
-GitHub
+qwen-code-* o Solo-qwen
 ↓
-Antigravity sincroniza
+si aplica:
+PR qwen-code-* → Solo-qwen
 ↓
-POST-AUDIT
+Antigravity
+↓
+git fetch origin
+↓
+audita origin/Solo-qwen o origin/qwen-code-*
 ↓
 Security + QA
 ↓
@@ -1095,7 +1304,11 @@ AUDIT
 ↓
 commit + push
 ↓
-GitHub
+Solo-antigravity
+↓
+PR documental
+↓
+main
 ↓
 CHANGES_REQUIRED / APPROVED
 ↓
@@ -1110,7 +1323,7 @@ reauditoría
 ↓
 APPROVED
 ↓
-Pull Request
+PR Solo-qwen → main
 ↓
 Final Audit
 ↓
