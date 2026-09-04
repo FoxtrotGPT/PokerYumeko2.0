@@ -1,6 +1,6 @@
 # TASK-001 — Ingeniería inversa y plan maestro de Mano Rápida
 
-Status: BACKLOG
+Status: PLANNED
 
 Priority: CRITICAL
 
