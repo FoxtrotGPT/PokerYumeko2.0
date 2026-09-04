@@ -1,415 +1,269 @@
-# AGENTS.md
+Actualiza el archivo:
 
-# Mano Rápida — Multi-Agent Development Rules
+AGENTS.md
 
-Este repositorio utiliza un sistema de desarrollo multiagente.
+Objetivo:
 
-Los agentes principales son:
+Eliminar todas las referencias antiguas a ramas por tarea del tipo:
 
-- Antigravity — Orchestrator, Planner, Auditor y Reviewer.
-- Qwen Coder — Implementation Agent.
+agent/qwen/<TASK-ID>
+agent/antigravity/<TASK-ID>
 
-El proyecto también dispone de los siguientes roles especializados:
+y reemplazarlas por la política actual del repositorio:
 
-- architect
-- frontend
-- developer
-- security
-- tester
+main
+Solo-qwen
+Solo-antigravity
+qwen-code-*
 
-Este documento constituye el contrato operativo superior del repositorio.
+No modifiques innecesariamente otras reglas del documento.
 
----
+Mantén la jerarquía, roles, estados, seguridad, testing, auditoría y trazabilidad actuales salvo que sea necesario ajustarlos para evitar contradicciones con PROJECT_PROTOCOL.md.
 
-# 1. Jerarquía de autoridad
+Antes de editar:
 
-Todos los agentes deben respetar el siguiente orden de autoridad:
+1. Lee completamente:
+   - AGENTS.md
+   - PROJECT_PROTOCOL.md
 
-1. Instrucciones explícitas del usuario.
-2. AGENTS.md
-3. PROJECT_PROTOCOL.md
-4. arquitectura.md
-5. diseño.md
-6. ADRs en docs/decisions/
-7. documentación técnica en docs/
-8. PLAN aprobado de la tarea.
-9. implementación existente.
+2. Trata PROJECT_PROTOCOL.md como la referencia operativa actual para la política de ramas y sincronización entre agentes.
 
-Una capa inferior no puede contradecir unilateralmente una capa superior.
+3. Verifica que AGENTS.md quede compatible con el comportamiento real de:
+   - Qwen Coder Web;
+   - Antigravity;
+   - GitHub;
+   - ramas temporales qwen-code-*.
 
 ---
 
-# 2. Lectura obligatoria
+# CAMBIOS OBLIGATORIOS
 
-Antes de planificar, implementar, auditar o aprobar una tarea, el agente debe revisar como mínimo:
+## 1. Main
 
-1. AGENTS.md
-2. PROJECT_PROTOCOL.md
-3. README.md
-4. arquitectura.md
-5. diseño.md cuando corresponda
-6. documentación relevante en docs/
-7. ADRs relevantes
-8. .agents/memory/
-9. TASK correspondiente
-10. PLAN correspondiente, si existe
+Mantén la regla:
 
-No se debe comenzar implementación sin comprender el contexto relevante.
+main es la rama estable y protegida.
 
----
+Ningún agente puede:
 
-# 3. Agentes principales
-
-## 3.1 Antigravity
-
-Antigravity actúa como:
-
-- Orchestrator
-- Planner
-- Auditor
-- Reviewer
-
-Responsabilidades principales:
-
-- analizar tareas;
-- inspeccionar el estado actual del repositorio;
-- coordinar subagentes especializados;
-- producir planes de implementación;
-- detectar riesgos;
-- revisar arquitectura;
-- revisar seguridad;
-- coordinar QA;
-- inspeccionar cambios realizados por Qwen;
-- emitir APPROVED o CHANGES_REQUIRED.
-
-Antigravity no debe ser el implementador principal de una feature que posteriormente deba auditar.
-
----
-
-## 3.2 Qwen Coder
-
-Qwen actúa como:
-
-Implementation Agent.
-
-Responsabilidades principales:
-
-- implementar planes aprobados;
-- modificar código;
-- desarrollar frontend;
-- desarrollar lógica y backend;
-- crear tests;
-- actualizar tests;
-- ejecutar pruebas;
-- corregir hallazgos;
-- preparar cambios para auditoría.
-
-Qwen no puede aprobar su propio trabajo.
-
----
-
-# 4. Roles especializados
-
-Los roles especializados están definidos en:
-
-.agents/roles/
-
-Roles disponibles:
-
-- architect
-- frontend
-- developer
-- security
-- tester
-
-Antigravity puede utilizar principalmente:
-
-- architect
-- security
-- tester
-
-Qwen puede aplicar principalmente:
-
-- frontend
-- developer
-
-Los roles especializados no sustituyen AGENTS.md ni PROJECT_PROTOCOL.md.
-
----
-
-# 5. Política Git obligatoria
-
-## 5.1 Main es una rama protegida
-
-La rama:
-
-`main`
-
-representa exclusivamente el estado estable del proyecto.
-
-Ningún agente puede trabajar directamente sobre `main`.
-
-Está prohibido:
-
-- modificar código directamente en main;
-- crear commits directamente en main;
+- implementar directamente sobre main;
+- hacer commits funcionales directos en main;
 - hacer push directo a main;
-- hacer force push a main;
+- hacer force push;
 - eliminar main;
-- hacer merge automático a main sin autorización;
-- utilizar main como workspace normal de desarrollo.
+- usar main como rama normal de trabajo.
 
-Main solo recibe cambios mediante Pull Request.
+Los cambios funcionales deben llegar a main mediante Pull Request.
+
+El usuario conserva inicialmente la autoridad del merge.
 
 ---
 
-# 5.2 Rama de Qwen
+## 2. Rama principal de Qwen
 
-Qwen debe trabajar exclusivamente en ramas con el formato:
+Eliminar toda referencia a:
 
-`agent/qwen/<TASK-ID>`
+agent/qwen/<TASK-ID>
 
-Ejemplos:
+Reemplazar por:
 
-`agent/qwen/TASK-001`
+Solo-qwen
 
-`agent/qwen/TASK-023`
+Definir:
 
-`agent/qwen/FIX-007`
+Solo-qwen es la rama permanente de integración del trabajo de Qwen.
 
-Estas ramas se utilizan para:
+Se utiliza para:
 
 - implementación;
-- correcciones;
+- frontend;
+- backend;
+- lógica;
+- servicios;
+- integraciones;
 - tests;
-- refactors autorizados;
-- cambios funcionales.
+- correcciones.
 
-Qwen no debe utilizar la rama de Antigravity para implementar código.
+Qwen no debe modificar directamente:
+
+Solo-antigravity
+
+ni:
+
+main
 
 ---
 
-# 5.3 Rama de Antigravity
+## 3. Ramas temporales de Qwen Coder Web
 
-Antigravity debe trabajar en ramas con el formato:
+Añadir explícitamente que Qwen Coder Web puede crear ramas temporales con formato:
 
-`agent/antigravity/<TASK-ID>`
+qwen-code-<session-id>
 
-Ejemplos:
+Ejemplo:
 
-`agent/antigravity/TASK-001`
+qwen-code-de142032-b564-45f8-a03d-3e29dfb6a071
 
-`agent/antigravity/TASK-023`
+Estas ramas son válidas como ramas temporales de ejecución.
 
-Estas ramas se utilizan para:
+Su propósito es aislar una sesión de Qwen.
 
-- planes;
+Flujo esperado:
+
+Solo-qwen
+↓
+qwen-code-<session-id>
+↓
+implementación
+↓
+Pull Request
+↓
+Solo-qwen
+
+Qwen Web no debe hacer merge directo desde qwen-code-* hacia main salvo autorización explícita del usuario.
+
+---
+
+## 4. Rama principal de Antigravity
+
+Eliminar toda referencia a:
+
+agent/antigravity/<TASK-ID>
+
+Reemplazar por:
+
+Solo-antigravity
+
+Definir:
+
+Solo-antigravity es la rama permanente de trabajo de Antigravity.
+
+Se utiliza para:
+
+- análisis;
+- planificación;
 - auditorías;
 - documentación;
 - ADRs;
-- análisis persistente;
-- reportes técnicos.
+- backlog;
+- informes técnicos;
+- hallazgos;
+- Security Review;
+- QA.
 
-Antigravity puede inspeccionar la rama de Qwen para auditarla.
+Antigravity no debe modificar directamente:
 
-Por defecto no debe modificar el código funcional dentro de la rama de Qwen.
+Solo-qwen
 
----
+ni:
 
-# 5.4 Regla de separación
+qwen-code-*
 
-Para una misma tarea pueden existir:
+salvo que exista una autorización explícita y documentada.
 
-`agent/antigravity/TASK-001`
-
-y:
-
-`agent/qwen/TASK-001`
-
-Ambas ramas parten inicialmente de una versión válida de main.
-
-Cada agente trabaja de forma independiente.
-
-No deben editar simultáneamente una misma rama.
+Antigravity puede inspeccionar esas ramas remotamente para auditar.
 
 ---
 
-# 5.5 Pull Requests
+## 5. Regla de separación
 
-Todos los cambios destinados a producción deben llegar a main mediante Pull Request.
+Reemplazar la lógica antigua de:
 
-Un Pull Request debe indicar como mínimo:
+agent/qwen/TASK-XXX
+agent/antigravity/TASK-XXX
 
-- TASK ID;
-- PLAN ID;
-- resumen;
-- archivos modificados;
-- tests ejecutados;
-- resultado de Security;
-- resultado de QA;
-- resultado de auditoría;
-- riesgos pendientes.
+por esta estructura:
 
----
+main
+Solo-qwen
+Solo-antigravity
+qwen-code-*
 
-# 5.6 Merge
+Definir claramente:
 
-El merge a main queda inicialmente bajo control del usuario.
+- Qwen implementa.
+- Antigravity planifica y audita.
+- main contiene el estado estable.
+- Solo-qwen integra trabajo de implementación.
+- Solo-antigravity integra trabajo de planificación y auditoría.
+- qwen-code-* representa sesiones temporales de Qwen Web.
 
-Antigravity puede declarar:
-
-APPROVED
-
-pero APPROVED no significa merge automático.
-
-Solo después del merge exitoso puede declararse:
-
-DONE
+Ningún agente debe modificar directamente la rama principal del otro.
 
 ---
 
-# 6. Flujo obligatorio de una tarea
+## 6. GitHub como canal de intercambio
 
-Toda feature no trivial debe seguir:
+Añadir o reforzar que Antigravity y Qwen pueden operar desde IDEs distintos.
 
-BACKLOG
-↓
-PLANNING
-↓
-PLANNED
-↓
-IMPLEMENTING
-↓
-READY_FOR_AUDIT
-↓
-POST-AUDIT
-↓
-APPROVED o CHANGES_REQUIRED
-↓
-PULL REQUEST
-↓
-MERGE
-↓
-DONE
+No comparten automáticamente:
 
-No se deben saltar etapas.
+- filesystem;
+- cambios locales;
+- commits no publicados;
+- contexto de conversación;
+- ramas locales;
+- archivos no subidos.
 
----
+Todo artefacto que otro agente necesite consumir debe estar:
 
-# 7. Estados permitidos
+1. guardado;
+2. incluido en commit;
+3. publicado mediante push;
+4. disponible en GitHub.
 
-## BACKLOG
+Esto incluye:
 
-La tarea existe pero todavía no fue analizada.
-
-## PLANNING
-
-Antigravity está analizando la tarea.
-
-## PLANNED
-
-Existe un PLAN válido y listo para implementación.
-
-## IMPLEMENTING
-
-Qwen está modificando el proyecto.
-
-## READY_FOR_AUDIT
-
-Qwen terminó la implementación y solicita revisión.
-
-## CHANGES_REQUIRED
-
-Antigravity encontró problemas que requieren corrección.
-
-## APPROVED
-
-La implementación pasó la auditoría.
-
-## BLOCKED
-
-Existe un impedimento que evita continuar.
-
-## DONE
-
-La tarea fue integrada correctamente a main.
+- TASK;
+- PLAN;
+- AUDIT;
+- ADR;
+- documentación;
+- código;
+- tests;
+- hallazgos.
 
 ---
 
-# 8. Scope
+## 7. Sincronización de Qwen
 
-Los agentes deben respetar estrictamente el alcance de la tarea.
+Añadir que antes de implementar Qwen debe:
 
-No deben:
+- ejecutar o usar el equivalente de git fetch origin;
+- comprobar si origin/main contiene documentación más reciente;
+- verificar que dispone de TASK, PLAN y AUDIT actuales;
+- evitar implementar con información desactualizada.
 
-- añadir features no solicitadas;
-- realizar refactors no relacionados;
-- sustituir tecnologías sin autorización;
-- modificar UX fuera del alcance;
-- cambiar contratos públicos sin documentarlo;
-- aprovechar una tarea para introducir cambios secundarios innecesarios.
+Si trabaja directamente en Solo-qwen puede sincronizar con origin/main.
 
----
-
-# 9. Arquitectura
-
-Las decisiones arquitectónicas existentes deben conservarse.
-
-Si una tarea requiere una modificación arquitectónica significativa:
-
-1. detener esa parte de la implementación;
-2. documentar el problema;
-3. crear una propuesta;
-4. crear un ADR;
-5. obtener aprobación cuando corresponda;
-6. continuar.
+Si Qwen Web trabaja en qwen-code-* debe verificar que la rama parte de una base actualizada.
 
 ---
 
-# 10. Diseño
+## 8. Sincronización de Antigravity
 
-Las decisiones de diseño existentes deben respetarse.
+Añadir que antes de auditar Antigravity debe:
 
-Las reglas de UI y UX se encuentran en:
+- ejecutar o usar el equivalente de git fetch origin;
+- identificar la rama real de implementación;
+- identificar el último commit remoto;
+- comparar contra la base correcta.
 
-- diseño.md
-- docs/design/
+La implementación puede estar en:
 
-Ningún agente debe introducir un nuevo Design System sin autorización.
+origin/Solo-qwen
 
----
+o:
 
-# 11. Seguridad
+origin/qwen-code-<session-id>
 
-Nunca:
-
-- guardar secretos en Git;
-- guardar API Keys en localStorage;
-- incluir credenciales en código;
-- incluir secretos en logs;
-- desactivar controles de seguridad para hacer pasar tests;
-- eliminar validaciones sin justificación;
-- ejecutar comandos destructivos sin necesidad explícita.
+Antigravity no debe asumir que Solo-qwen contiene siempre el código más reciente.
 
 ---
 
-# 12. Testing
+## 9. Auditoría
 
-Toda modificación funcional debe:
-
-- conservar tests existentes;
-- añadir tests cuando corresponda;
-- ejecutar la suite relevante;
-- registrar qué tests fueron ejecutados;
-- registrar qué tests no pudieron ejecutarse.
-
-Nunca afirmar que una prueba pasó si no fue ejecutada.
-
----
-
-# 13. Auditoría
-
-Antigravity debe revisar directamente:
+Mantén que Antigravity debe revisar directamente:
 
 - git diff;
 - commits;
@@ -421,66 +275,174 @@ Antigravity debe revisar directamente:
 - seguridad;
 - regresiones.
 
-No debe confiar únicamente en el resumen entregado por Qwen.
+Añade que el AUDIT debe registrar:
+
+- branch auditada;
+- commit auditado;
+- base de comparación.
+
+No debe auditar código que exista únicamente en el entorno local de Qwen.
 
 ---
 
-# 14. Condiciones de aprobación
+## 10. READY_FOR_AUDIT
 
-No se puede declarar APPROVED si existe:
+Mantén:
 
-- un hallazgo CRITICAL abierto;
-- un hallazgo HIGH abierto;
-- QA en FAIL;
-- un criterio de aceptación incumplido;
-- un test obligatorio fallando;
-- una regresión bloqueante;
-- un cambio arquitectónico no aprobado.
-
-Los hallazgos MEDIUM o LOW pueden quedar documentados como deuda técnica cuando no bloqueen la entrega.
-
----
-
-# 15. Finalización
-
-Qwen termina una tarea en:
+Qwen termina su trabajo en:
 
 READY_FOR_AUDIT
 
-Antigravity puede declarar:
+Para poder declarar READY_FOR_AUDIT:
 
-APPROVED
+los cambios deben estar publicados en GitHub.
 
-o:
+Si Qwen trabaja en:
+
+Solo-qwen
+
+deben estar disponibles en:
+
+origin/Solo-qwen
+
+Si trabaja en:
+
+qwen-code-*
+
+deben estar disponibles en esa rama remota.
+
+---
+
+## 11. CHANGES_REQUIRED
+
+Mantén:
+
+Antigravity puede emitir:
 
 CHANGES_REQUIRED
 
-Solo después del merge puede declararse:
+Cuando exista, Qwen debe:
 
+- sincronizar el AUDIT más reciente;
+- corregir únicamente los hallazgos;
+- ejecutar tests;
+- publicar los cambios;
+- volver a READY_FOR_AUDIT.
+
+---
+
+## 12. APPROVED
+
+Mantén:
+
+APPROVED solo puede emitirlo Antigravity.
+
+No declarar APPROVED si existe:
+
+- CRITICAL abierto;
+- HIGH abierto;
+- QA FAIL;
+- criterio incumplido;
+- test obligatorio fallando;
+- regresión bloqueante;
+- cambio arquitectónico no aprobado.
+
+---
+
+## 13. Pull Requests
+
+Definir el flujo esperado:
+
+qwen-code-*
+↓
+PR
+↓
+Solo-qwen
+
+y después, cuando la implementación esté APPROVED:
+
+Solo-qwen
+↓
+PR
+↓
+main
+
+Para trabajo documental:
+
+Solo-antigravity
+↓
+PR
+↓
+main
+
+---
+
+## 14. DONE
+
+Mantén:
+
+READY_FOR_AUDIT
+≠
+APPROVED
+≠
 DONE
 
----
-
-# 16. Trazabilidad
-
-Las decisiones persistentes deben quedar registradas en:
-
-.agents/memory/
-
-o:
-
-docs/decisions/
-
-No se debe depender únicamente del historial de conversación de los agentes.
+DONE solo ocurre después del merge exitoso a main.
 
 ---
 
-# 17. Principio fundamental
+# RESULTADO ESPERADO
 
-Antigravity define qué debe cambiar y verifica qué cambió.
+Después de editar AGENTS.md:
 
-Qwen implementa cómo realizar técnicamente el cambio dentro del plan aprobado.
+1. No debe quedar ninguna referencia operativa a:
+   - agent/qwen/<TASK-ID>
+   - agent/antigravity/<TASK-ID>
 
-El implementador nunca aprueba su propio trabajo.
+2. Deben aparecer correctamente:
+   - main
+   - Solo-qwen
+   - Solo-antigravity
+   - qwen-code-*
 
-Ningún agente trabaja directamente sobre main.
+3. AGENTS.md no debe contradecir PROJECT_PROTOCOL.md.
+
+4. Mantén AGENTS.md como contrato superior y PROJECT_PROTOCOL.md como protocolo operativo detallado.
+
+5. No implementes código funcional.
+
+6. No cambies otros archivos salvo que sea estrictamente necesario.
+
+---
+
+# VALIDACIÓN FINAL
+
+Antes de terminar:
+
+busca dentro de AGENTS.md todas las ocurrencias de:
+
+agent/qwen/
+agent/antigravity/
+
+El resultado esperado es:
+
+0 referencias operativas.
+
+Después verifica que existan referencias correctas a:
+
+Solo-qwen
+Solo-antigravity
+qwen-code-*
+main
+
+Entrega un resumen con:
+
+- secciones modificadas;
+- referencias antiguas eliminadas;
+- nueva política de ramas;
+- cualquier contradicción detectada;
+- resultado final.
+
+Estado esperado:
+
+UPDATED
